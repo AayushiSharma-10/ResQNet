@@ -1,51 +1,45 @@
 ﻿# ResQNet API
 
+Base URL: `http://localhost:4000/api`
+
+Authenticate with `Authorization: Bearer <jwt>`.
+
 ## Auth
 
-### POST /api/auth/register
-Creates a user and returns a JWT.
-
-### POST /api/auth/login
-Authenticates an existing user and returns a JWT plus profile metadata.
-
-### GET /api/auth/me
-Returns the authenticated user's profile.
+- `POST /auth/register` — citizen registration
+- `POST /auth/login`
+- `GET /auth/me`
+- `PATCH /auth/me`
+- `POST /auth/logout`
+- `POST /auth/device-token` — Expo push token
 
 ## Incidents
 
-### GET /api/incidents
-Returns paginated and filtered incident results.
+- `GET /incidents`
+- `GET /incidents/:id`
+- `POST /incidents` — creates incident, runs AI triage, notifies dispatchers
+- `PATCH /incidents/:id/dispatch` — dispatcher assignment (human confirmed)
+- `PATCH /incidents/:id/assignment` — responder accept/reject/status
+- `POST /incidents/:id/notes`
+- `PATCH /incidents/:id/status`
 
-### POST /api/incidents
-Creates a new incident and triggers the AI triage assessment.
+## Operations
 
-### PATCH /api/incidents/:id/dispatch
-Dispatches a responder or resource to an active incident.
+- `GET /resources` `POST /resources` `PATCH /resources/:id`
+- `GET /hospitals` `GET /hospitals/me` `PATCH /hospitals/me/capacity`
+- `GET /responders` `PATCH /responders/me` `PATCH /responders/me/location`
+- `GET /map/snapshot`
+- `GET /notifications` `PATCH /notifications/:id/read` `POST /notifications/read-all`
+- `GET /alerts` `POST /alerts`
+- `POST /files/upload` `GET /files/:id`
+- `GET /analytics/summary`
+- `POST /ai/triage`
+- `GET /users` `POST /users` `PATCH /users/:id` `GET /users/audit`
 
-### PATCH /api/incidents/:id/status
-Updates incident status.
+## Real-time (Socket.IO)
 
-## AI
+Connect to `http://localhost:4000` with `{ auth: { token } }`.
 
-### POST /api/ai/triage
-Runs AI-based triage and recommendation generation.
+Events: `incident:created`, `incident:status`, `dispatch:updated`, `assignment:updated`, `responder:location` (dispatch roles only), `hospital:capacity`, `notification:new`, `alert:created`.
 
-## Resources
-
-### GET /api/resources
-Lists available emergency resources.
-
-## Notifications
-
-### GET /api/notifications
-Returns user notifications.
-
-## Hospitals
-
-### GET /api/hospitals
-Lists hospital profiles and capacity summaries.
-
-## Analytics
-
-### GET /api/analytics
-Returns a dashboard snapshot with current operational KPIs.
+Rooms: `user:{id}`, `role:{role}`, `incident:{id}`.

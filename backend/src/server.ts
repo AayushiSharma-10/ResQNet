@@ -6,7 +6,7 @@ import rateLimit from 'express-rate-limit';
 import { Server as SocketIOServer } from 'socket.io';
 import sanitizeHtml from 'sanitize-html';
 
-import { env } from './config/env.js';
+import { allowedOrigins, env } from './config/env.js';
 import authRoutes from './routes/auth.js';
 import incidentRoutes from './routes/incidents.js';
 import resourceRoutes from './routes/resources.js';
@@ -17,6 +17,8 @@ import responderRoutes from './routes/responders.js';
 import fileRoutes from './routes/files.js';
 import analyticsRoutes from './routes/analytics.js';
 import aiRoutes from './routes/ai.js';
+import userRoutes from './routes/users.js';
+import mapRoutes from './routes/map.js';
 import { setSocketServer } from './services/socket.js';
 
 const sanitizeValue = (value: unknown): unknown => {
@@ -30,23 +32,32 @@ const sanitizeValue = (value: unknown): unknown => {
   return value;
 };
 
-const app = express();
+const originAllowed = (origin: string | undefined) => {
+  if (!origin) return true;
+  return allowedOrigins.includes(origin);
+};
+
+export const app = express();
 const server = http.createServer(app);
 const io = new SocketIOServer(server, {
   cors: {
-    origin: env.CLIENT_URL,
+    origin: (origin, callback) => callback(null, originAllowed(origin)),
     methods: ['GET', 'POST'],
+    credentials: true,
   },
 });
 
 setSocketServer(io);
 
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
-app.use(express.json({ limit: '1mb' }));
+app.use(cors({
+  origin: (origin, callback) => callback(null, originAllowed(origin)),
+  credentials: true,
+}));
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use((req, _res, next) => {
-  if (req.body && typeof req.body === 'object') {
+  if (req.body && typeof req.body === 'object' && !req.is('multipart/form-data')) {
     req.body = sanitizeValue(req.body) as typeof req.body;
   }
   next();
@@ -76,24 +87,18 @@ app.use('/api/responders', responderRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/map', mapRoutes);
 
 app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   console.error(err);
   res.status(500).json({ message: 'Internal server error.' });
 });
 
-io.on('connection', (socket) => {
-  socket.on('join-room', (room: string) => {
-    socket.join(room);
+if (process.env.VITEST !== 'true' && process.env.NODE_ENV !== 'test') {
+  server.listen(env.PORT, () => {
+    console.log(`ResQNet API listening on http://localhost:${env.PORT}`);
   });
+}
 
-  socket.on('ping', () => {
-    socket.emit('pong', { timestamp: new Date().toISOString() });
-  });
-});
-
-server.listen(env.PORT, () => {
-  console.log(`ResQNet API listening on http://localhost:${env.PORT}`);
-});
-
-export { app, io };
+export { io, server };

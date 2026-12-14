@@ -104,7 +104,7 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-6 text-center text-sm text-slate-400">
-            Need access? <Link href="/" className="text-sky-400 underline">Return home</Link>
+            Need an account? <Link href="/register" className="text-sky-400 underline">Register as a citizen</Link>
           </div>
         </div>
       </div>

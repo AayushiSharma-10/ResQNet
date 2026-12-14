@@ -66,6 +66,7 @@ async function main() {
   }
 
   const admin = await prisma.user.findUnique({ where: { email: 'admin@resqnet.local' } });
+  const dispatcher = await prisma.user.findUnique({ where: { email: 'dispatcher@resqnet.local' } });
   const responder = await prisma.user.findUnique({ where: { email: 'responder@resqnet.local' } });
   const hospital = await prisma.user.findUnique({ where: { email: 'hospital@resqnet.local' } });
   const citizen = await prisma.user.findUnique({ where: { email: 'citizen@resqnet.local' } });
@@ -123,8 +124,29 @@ async function main() {
     });
   }
 
+  if (responder) {
+    await prisma.responderProfile.upsert({
+      where: { userId: responder.id },
+      update: { isAvailable: true, unitNumber: 'R-12', specialty: 'ALS', currentLat: 40.715, currentLng: -74.002 },
+      create: {
+        userId: responder.id,
+        teamName: 'Central ALS',
+        unitNumber: 'R-12',
+        specialty: 'paramedic',
+        vehicleId: 'AMB-12',
+        isAvailable: true,
+        currentLat: 40.715,
+        currentLng: -74.002,
+      },
+    });
+    await prisma.user.update({
+      where: { id: responder.id },
+      data: { lastKnownLocationLat: 40.715, lastKnownLocationLng: -74.002 },
+    });
+  }
+
   const firstIncident = await prisma.incident.findUnique({ where: { incidentNumber: 'RQ-10001' } });
-  if (firstIncident) {
+  if (firstIncident && responder && dispatcher) {
     await prisma.dispatch.upsert({
       where: { id: 'seed-dispatch-1' },
       update: {},
@@ -133,9 +155,22 @@ async function main() {
         incidentId: firstIncident.id,
         dispatchType: 'ambulance',
         resourceType: 'ambulance',
-        assignedToUserId: responder?.id,
+        assignedToUserId: responder.id,
         status: 'pending',
         etaMinutes: 6,
+      },
+    });
+    await prisma.incidentAssignment.upsert({
+      where: { id: 'seed-assignment-1' },
+      update: {},
+      create: {
+        id: 'seed-assignment-1',
+        incidentId: firstIncident.id,
+        responderId: responder.id,
+        resourceType: 'ambulance',
+        resourceId: 'seed-resource-1',
+        assignedById: dispatcher.id,
+        status: 'assigned',
       },
     });
   }

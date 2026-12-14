@@ -19,5 +19,49 @@ services:
       timeout: 5s
       retries: 5
 
+  ai:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ai
+    container_name: resqnet-ai
+    restart: unless-stopped
+    ports:
+      - '8000:8000'
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.api
+    container_name: resqnet-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/resqnet?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
+      PORT: 4000
+      CLIENT_URL: http://localhost:3000
+      CORS_ORIGINS: http://localhost:3000,http://localhost:8081
+      AI_SERVICE_URL: http://ai:8000
+    ports:
+      - '4000:4000'
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.web
+    container_name: resqnet-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000/api
+      NEXT_PUBLIC_WS_URL: http://localhost:4000
+    ports:
+      - '3000:3000'
+
 volumes:
   postgres_data:

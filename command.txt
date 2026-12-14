@@ -1,7 +1,135 @@
-// frontend
-Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\frontend"
->> npm run dev
+ResQNet - Windows PowerShell commands
+=====================================
 
-//backend
+# Project directory
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform"
+
+# 1. Initial installation
+npm install
+npm install --prefix backend
+npm install --prefix frontend
+npm install --prefix mobile
+
+# Optional: install the AI service dependencies
+cd ai-service
+python -m pip install -r requirements.txt
+cd ..
+
+# 2. Environment setup
+# Copy .env.example values into backend/.env, frontend/.env, mobile/.env,
+# and ai-service/.env if needed.
+
+# Backend minimum configuration:
+# DATABASE_URL=postgresql://postgres:postgres@localhost:5432/resqnet?schema=public
+# JWT_SECRET=replace-with-a-long-random-secret
+# PORT=4000
+# CORS_ORIGINS=http://localhost:3000,http://localhost:8081
+# AI_SERVICE_URL=http://localhost:8000
+
+# 3. PostgreSQL setup
+# Start PostgreSQL with Docker, if Docker is installed:
+docker compose -f docker/docker-compose.yml up -d postgres
+
+# Generate the Prisma client
+npm run db:generate --prefix backend
+
+# Apply the database schema
+npm run db:push --prefix backend
+
+# Seed demo users and sample data
+npm run db:seed --prefix backend
+
+# Initialize schema and seed in one command
+npm run db:init --prefix backend
+
+# Create a fresh development migration
+npm run db:migrate --prefix backend
+
+# 4. Run the project locally
+
+# Start backend and web together
+npm run dev
+
+# Start the backend only
 Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\backend"
->> npm run dev
+npm run dev
+
+# Start the Next.js web app only
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\frontend"
+npm run dev
+
+# Start the FastAPI AI service
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\ai-service"
+python -m uvicorn main:app --host 127.0.0.1 --port 8000
+
+# Start the Expo Android app
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\mobile"
+npx expo start
+
+# Start Expo and open Android directly
+npx expo start --android
+
+# 5. Project URLs
+# Web:       http://localhost:3000
+# API:       http://localhost:4000
+# API health: http://localhost:4000/health
+# AI service: http://localhost:8000
+# AI health:  http://localhost:8000/health
+
+# 6. Production builds
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform"
+npm run build
+
+# Build backend only
+npm run build --prefix backend
+
+# Build Next.js web app only
+npm run build --prefix frontend
+
+# Run the backend production build
+npm run start --prefix backend
+
+# Run the Next.js production build
+npm run start --prefix frontend
+
+# 7. Tests
+npm test
+npm run test --prefix backend
+npm run lint --prefix backend
+npm run lint --prefix frontend
+
+# Android TypeScript check
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\mobile"
+npx tsc --noEmit
+
+# AI tests
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\ai-service"
+python -m pytest
+
+# 8. Docker full stack
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform"
+docker compose -f docker/docker-compose.yml up -d
+
+# View Docker logs
+docker compose -f docker/docker-compose.yml logs -f
+
+# Stop Docker services
+docker compose -f docker/docker-compose.yml down
+
+# Remove Docker containers and database volume
+docker compose -f docker/docker-compose.yml down -v
+
+# 9. Android APK builds with EAS
+# Requires an Expo/EAS account and project credentials.
+Set-Location "C:\Users\HP\Desktop\Project\ResQNet-AI-Powered Real-Time Emergency Response & Resource Coordination Platform\mobile"
+npx eas-cli login
+npx eas build:configure
+npx eas build --platform android --profile preview
+npx eas build --platform android --profile development
+
+# 10. Demo accounts
+# admin@resqnet.local       / Admin123!
+# dispatcher@resqnet.local  / Dispatch123!
+# responder@resqnet.local   / Responder123!
+# hospital@resqnet.local    / Hospital123!
+# citizen@resqnet.local     / Citizen123!

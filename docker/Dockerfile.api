@@ -1,0 +1,10 @@
+FROM node:20-alpine
+WORKDIR /app
+COPY backend/package.json backend/package-lock.json* ./backend/
+COPY package.json ./
+RUN cd backend && npm install --omit=dev=false
+COPY backend ./backend
+WORKDIR /app/backend
+RUN npx prisma generate && npx tsc -p tsconfig.json
+EXPOSE 4000
+CMD ["sh", "-c", "npx prisma db push && npx tsx prisma/seed.ts && node dist/src/server.js"]
